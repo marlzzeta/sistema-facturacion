@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { Eye, EyeOff, Building2, AlertCircle, ChevronDown } from 'lucide-react';
+import { Eye, EyeOff, Building2, AlertCircle } from 'lucide-react';
 import { useAuth, getCompanySlug } from './AuthContext';
 import { applyBrowserBranding } from '../utils/browserBranding';
+import Select from '../components/ui/Select';
 
 const shakeStyle = `
 @keyframes shake {
@@ -131,18 +132,12 @@ export default function LoginPage() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
                     Empresa
                   </label>
-                  <div className="relative">
-                    <select
-                      value={selectedSlug}
-                      onChange={e => setSelectedSlug(e.target.value)}
-                      className="w-full px-4 py-2.5 pr-9 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow text-sm appearance-none"
-                    >
-                      {companies.map(c => (
-                        <option key={c.slug} value={c.slug}>{c.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  </div>
+                  <Select
+                    label="Empresa"
+                    value={selectedSlug}
+                    onChange={setSelectedSlug}
+                    options={companies.map(c => ({ value: c.slug, label: c.name }))}
+                  />
                 </div>
               )}
               <div>
