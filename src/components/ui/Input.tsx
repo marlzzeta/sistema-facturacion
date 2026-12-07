@@ -1,4 +1,5 @@
 import React from 'react';
+import Select, { type SelectOption } from './Select';
 
 type InputSize = 'sm' | 'default';
 
@@ -36,20 +37,51 @@ const baseClass = (size: InputSize = 'default', hasError?: boolean) =>
     size === 'sm' ? 'text-sm px-2.5 py-1.5' : 'text-sm px-3.5 py-2.5',
   ].join(' ');
 
+/** Convierte hijos <option> en la lista de opciones del Select personalizado. */
+function optionsFromChildren(children: React.ReactNode): SelectOption[] {
+  const out: SelectOption[] = [];
+  const text = (node: React.ReactNode): string => {
+    if (node == null || typeof node === 'boolean') return '';
+    if (typeof node === 'string' || typeof node === 'number') return String(node);
+    if (Array.isArray(node)) return node.map(text).join('');
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) return text(node.props.children);
+    return '';
+  };
+  const walk = (nodes: React.ReactNode) => {
+    React.Children.forEach(nodes, child => {
+      if (!React.isValidElement<{ value?: string | number; disabled?: boolean; children?: React.ReactNode }>(child)) return;
+      if (child.type === React.Fragment) { walk(child.props.children); return; }
+      if (child.type !== 'option') return;
+      const label = text(child.props.children);
+      out.push({ value: child.props.value == null ? label : String(child.props.value), label, disabled: child.props.disabled });
+    });
+  };
+  walk(children);
+  return out;
+}
+
 export default function Input(props: Props) {
   const { label, error, inputSize, wrapperClassName, ...rest } = props;
   const fieldClass = baseClass(inputSize, !!error);
 
   const field = (() => {
     if (rest.as === 'select') {
-      const { as: omittedAs, options, children, ...selectRest } = rest as SelectProps & { children?: React.ReactNode };
-      void omittedAs;
+      const { options, children, value, onChange, disabled, id, name, className } = rest as SelectProps & { children?: React.ReactNode };
+      const opts: SelectOption[] = options ?? optionsFromChildren(children);
+      const current = value == null ? '' : String(value);
       return (
-        <select className={fieldClass} {...selectRest}>
-          {options
-            ? options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)
-            : children}
-        </select>
+        <Select
+          value={current}
+          onChange={v => onChange?.({ target: { value: v }, currentTarget: { value: v } } as unknown as React.ChangeEvent<HTMLSelectElement>)}
+          options={opts}
+          label={label}
+          disabled={disabled}
+          hasError={!!error}
+          size={inputSize}
+          id={id}
+          name={name}
+          className={className}
+        />
       );
     }
     if (rest.as === 'textarea') {
