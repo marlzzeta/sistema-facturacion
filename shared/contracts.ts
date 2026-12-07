@@ -150,4 +150,57 @@ export const invoiceSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
 }).strict();
 export type InvoiceInput = z.infer<typeof invoiceSchema>;
+
+// ── Facturas recurrentes ─────────────────────────────────────────────────────
+const workspaceId = z.string().trim().min(1).max(100);
+const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes inválido (AAAA-MM).');
+export const recurringLineSchema = z.object({
+  itemId: workspaceId,
+  cantidad: z.number().positive().max(1_000_000),
+  precio: z.number().min(0).max(1_000_000_000_000),
+  descuento: z.number().min(0).max(100).default(0),
+  detalle: z.string().max(1000).default(''),
+}).strict();
+export const recurringTemplateSchema = z.object({
+  clienteId: z.string().uuid(),
+  establecimientoId: workspaceId,
+  puntoEmisionId: workspaceId,
+  monedaId: workspaceId,
+  formaPagoId: workspaceId,
+  referenciaPago: z.string().trim().max(200).default(''),
+  diaMes: z.number().int().min(1).max(31),
+  primerPeriodo: period,
+  nota: z.string().trim().max(500).default(''),
+  lineas: z.array(recurringLineSchema).min(1).max(100),
+}).strict();
+export const recurringStatuses = ['activa', 'pausada', 'terminada'] as const;
+export const updateRecurringTemplateSchema = recurringTemplateSchema.extend({
+  estado: z.enum(recurringStatuses),
+  version: z.number().int().positive(),
+}).strict();
+export type RecurringTemplateInput = z.infer<typeof recurringTemplateSchema>;
+export type RecurringLine = z.infer<typeof recurringLineSchema>;
+export type RecurringStatus = typeof recurringStatuses[number];
+export interface RecurringTemplateRecord extends RecurringTemplateInput {
+  id: string;
+  estado: RecurringStatus;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export type RecurringDraftStatus = 'pendiente' | 'confirmada' | 'descartada';
+export interface RecurringDraftRecord {
+  id: string;
+  plantillaId: string;
+  periodo: string;
+  fechaProgramada: string;
+  estado: RecurringDraftStatus;
+  /** Copia de la plantilla en el momento en que se generó el borrador. */
+  plantilla: RecurringTemplateInput;
+  facturaId: string | null;
+  createdAt: string;
+}
+export const confirmDraftsSchema = z.object({
+  items: z.array(z.object({ draftId: z.string().uuid(), invoice: invoiceSchema }).strict()).min(1).max(100),
+}).strict();
 export interface ApiErrorBody { error: { code: string; message: string; requestId: string } }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Wallet, FileCheck2, Users, Receipt, FileSpreadsheet, ArrowRight } from 'lucide-react';
+import { Wallet, FileCheck2, Users, Receipt, FileSpreadsheet, ArrowRight, Repeat } from 'lucide-react';
 import { useStore } from '../../store';
 import { useAuth } from '../../auth/AuthContext';
 import StatCard from '../../components/ui/StatCard';
@@ -35,6 +35,19 @@ export default function InicioPage({ onNavigate }: InicioProps) {
     }).catch(() => undefined);
     return () => { activo = false; };
   }, [dispatch, sesion]);
+
+  // Facturas recurrentes por confirmar (la consulta también prepara las que ya tocan).
+  const [porConfirmar, setPorConfirmar] = useState(0);
+  useEffect(() => {
+    if (!sesion) return;
+    let activo = true;
+    void fetch('/api/v1/recurring/drafts', { credentials: 'include' }).then(async response => {
+      if (!activo || !response.ok) return;
+      const result = await response.json() as { data: unknown[] };
+      setPorConfirmar(result.data.length);
+    }).catch(() => undefined);
+    return () => { activo = false; };
+  }, [sesion]);
 
   const datos = useMemo(() => {
     const emitidas = state.facturas.filter(f => f.estado === 'emitido');
@@ -102,6 +115,21 @@ export default function InicioPage({ onNavigate }: InicioProps) {
         </div>
         <Button icon={<FileSpreadsheet size={16} />} onClick={() => onNavigate('facturas')}>Ir a Facturas</Button>
       </div>
+
+      {porConfirmar > 0 && (
+        <div role="status" className="card p-4 flex flex-wrap items-center gap-3 border-amber-200 dark:border-amber-800/60">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+            <Repeat size={20} />
+          </span>
+          <div className="flex-1 min-w-[12rem]">
+            <p className="font-semibold text-slate-900 dark:text-slate-100">
+              {porConfirmar === 1 ? 'Tienes 1 factura recurrente por confirmar' : `Tienes ${porConfirmar} facturas recurrentes por confirmar`}
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Revísalas y confírmalas para emitirlas con su correlativo.</p>
+          </div>
+          <Button size="sm" icon={<ArrowRight size={14} />} onClick={() => onNavigate('recurrentes')}>Revisar</Button>
+        </div>
+      )}
 
       {/* Indicadores */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">

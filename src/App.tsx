@@ -31,6 +31,7 @@ import InicioPage from './modules/inicio/Inicio';
 
 // Documentos
 import FacturasPage from './modules/documentos/Facturas';
+import RecurrentesPage from './modules/documentos/Recurrentes';
 
 function AppContent() {
   const { state } = useStore();
@@ -72,6 +73,7 @@ function AppContent() {
       case 'monedas': return <TiposMonedaPage />;
       case 'formas-pago': return <FormasPagoPage />;
       case 'facturas': return <FacturasPage />;
+      case 'recurrentes': return <RecurrentesPage onNavigate={setCurrentPage} />;
       case 'inicio': return <InicioPage onNavigate={setCurrentPage} />;
       default: return <InicioPage onNavigate={setCurrentPage} />;
     }

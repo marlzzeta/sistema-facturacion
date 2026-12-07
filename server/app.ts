@@ -12,13 +12,14 @@ import { listClients, createClient, updateClient } from './clients/service.js';
 import { cancelInvoice, listInvoices, createInvoice } from './invoices/service.js';
 import { getCompany, getPublicBranding, updateCompany } from './company/service.js';
 import { getWorkspace, updateWorkspace } from './workspace/service.js';
-import { clientSchema, companySchema, updateClientSchema, invoiceSchema, loginSchema, newUserSchema, updateUserSchema, updateWorkspaceSchema, type Permission, type SessionUser } from '../shared/contracts.js';
+import { confirmDrafts, createTemplate, discardDraft, generateDueDrafts, listDrafts, listTemplates, updateTemplate } from './recurring/service.js';
+import { clientSchema, companySchema, updateClientSchema, invoiceSchema, confirmDraftsSchema, recurringTemplateSchema, updateRecurringTemplateSchema, loginSchema, newUserSchema, updateUserSchema, updateWorkspaceSchema, type Permission, type SessionUser } from '../shared/contracts.js';
 
 declare module 'fastify' {
   interface FastifyRequest { authUser?: SessionUser; sessionToken?: string; }
 }
 
-type AppOptions = { db: Database; appOrigin: string; nodeEnv?: string; secureCookies?: boolean };
+type AppOptions = { db: Database; appOrigin: string; nodeEnv?: string; secureCookies?: boolean; cronSecret?: string };
 
 const sessionCookie = 'fac_session';
 const csrfCookie = 'fac_csrf';
@@ -184,6 +185,48 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     const user = requirePermission(request, 'invoices:write'); requireCsrf(request);
     const params = request.params as { id: string };
     return reply.send({ data: await cancelInvoice(options.db, user.companyId, user.id, params.id, request.id) });
+  });
+
+  // ── Facturas recurrentes ───────────────────────────────────────────────────
+  app.get('/api/v1/recurring/templates', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:read');
+    return reply.send({ data: await listTemplates(options.db, user.companyId) });
+  });
+  app.post('/api/v1/recurring/templates', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:write'); requireCsrf(request);
+    return reply.code(201).send({ data: await createTemplate(options.db, user.companyId, user.id, recurringTemplateSchema.parse(request.body), request.id) });
+  });
+  app.patch('/api/v1/recurring/templates/:id', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:write'); requireCsrf(request);
+    const params = request.params as { id: string };
+    return reply.send({ data: await updateTemplate(options.db, user.companyId, user.id, params.id, updateRecurringTemplateSchema.parse(request.body), request.id) });
+  });
+  app.get('/api/v1/recurring/drafts', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:read');
+    // Respaldo del proceso diario: al consultar, se generan los borradores que ya tocan.
+    await generateDueDrafts(options.db, { companyId: user.companyId, requestId: request.id });
+    return reply.send({ data: await listDrafts(options.db, user.companyId) });
+  });
+  app.post('/api/v1/recurring/drafts/confirm', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:write'); requireCsrf(request);
+    const input = confirmDraftsSchema.parse(request.body);
+    return reply.send({ data: await confirmDrafts(options.db, user.companyId, user.id, input.items, request.id) });
+  });
+  app.post('/api/v1/recurring/drafts/:id/discard', async (request, reply) => {
+    const user = requirePermission(request, 'invoices:write'); requireCsrf(request);
+    const params = request.params as { id: string };
+    return reply.send({ data: await discardDraft(options.db, user.companyId, user.id, params.id, request.id) });
+  });
+
+  // Proceso diario (Vercel Cron). Solo crea borradores: nunca emite facturas ni usa correlativos.
+  app.get('/api/v1/cron/recurring-invoices', async (request, reply) => {
+    const authorization = request.headers.authorization;
+    const userAgent = String(request.headers['user-agent'] ?? '');
+    const authorized = options.cronSecret
+      ? authorization === `Bearer ${options.cronSecret}`
+      : userAgent.startsWith('vercel-cron/');
+    if (!authorized) throw new ApiError(401, 'UNAUTHENTICATED', 'No autorizado');
+    return reply.send({ data: await generateDueDrafts(options.db, { requestId: request.id }) });
   });
 
   return app;

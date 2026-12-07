@@ -3,7 +3,7 @@ import {
   Building2, MapPin, Printer, Users, UserCheck,
   BookUser, Package, Wrench, FileText, Percent,
   RefreshCw, Coins, CreditCard, FileSpreadsheet,
-  ChevronDown, ChevronRight, Menu, X, Receipt, LayoutDashboard,
+  ChevronDown, ChevronRight, Menu, X, Receipt, LayoutDashboard, Repeat,
 } from 'lucide-react';
 import { useStore } from '../../store';
 
@@ -57,6 +57,7 @@ const sections: NavSection[] = [
     title: 'Documentos',
     items: [
       { key: 'facturas', label: 'Facturas', icon: <FileSpreadsheet size={18} /> },
+      { key: 'recurrentes', label: 'Recurrentes', icon: <Repeat size={18} /> },
     ],
   },
 ];
