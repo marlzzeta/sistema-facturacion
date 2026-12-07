@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '../db/database.js';
+import type { Database, Sql } from '../db/database.js';
 import type { InvoiceInput } from '../../shared/contracts.js';
 import { audit } from '../audit.js';
 import { ApiError } from '../errors.js';
@@ -12,19 +12,22 @@ export async function listInvoices(db: Database, companyId: string) {
   return result.rows.map(row => row.payload);
 }
 
-export async function createInvoice(db: Database, companyId: string, actorId: string, input: InvoiceInput, requestId: string) {
+/** Inserta una factura dentro de una transacción existente. Devuelve el payload guardado. */
+export async function insertInvoice(tx: Sql, companyId: string, actorId: string, input: InvoiceInput, requestId: string) {
   const id = randomUUID();
   const payload = { ...input.payload, id };
   try {
-    await db.transaction(async tx => {
-      await tx.query('INSERT INTO invoices(id, company_id, invoice_number, customer_id, invoice_date, total, status, payload, created_by) VALUES ($1,$2,$3,$4,$5,$6::numeric,$7,$8::jsonb,$9)', [id, companyId, input.numero, input.clienteId, input.fecha, input.total, input.estado, JSON.stringify(payload), actorId]);
-      await audit(tx, { companyId, actorId, action: 'invoice.create', entityId: id, requestId });
-    });
+    await tx.query('INSERT INTO invoices(id, company_id, invoice_number, customer_id, invoice_date, total, status, payload, created_by) VALUES ($1,$2,$3,$4,$5,$6::numeric,$7,$8::jsonb,$9)', [id, companyId, input.numero, input.clienteId, input.fecha, input.total, input.estado, JSON.stringify(payload), actorId]);
   } catch (error) {
-    if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'DUPLICATE_INVOICE', 'Ya existe una factura con ese número.');
+    if ((error as { code?: string }).code === '23505') throw new ApiError(409, 'DUPLICATE_INVOICE', `Ya existe una factura con el número ${input.numero}.`);
     throw error;
   }
+  await audit(tx, { companyId, actorId, action: 'invoice.create', entityId: id, requestId });
   return payload;
+}
+
+export async function createInvoice(db: Database, companyId: string, actorId: string, input: InvoiceInput, requestId: string) {
+  return db.transaction(tx => insertInvoice(tx, companyId, actorId, input, requestId));
 }
 
 export async function cancelInvoice(db: Database, companyId: string, actorId: string, id: string, requestId: string) {

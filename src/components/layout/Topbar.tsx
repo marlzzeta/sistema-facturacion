@@ -24,6 +24,7 @@ const pageTitles: Record<string, string> = {
   monedas: 'Monedas',
   'formas-pago': 'Formas de Pago',
   facturas: 'Facturas',
+  recurrentes: 'Facturas recurrentes',
   inicio: 'Inicio',
 };
 

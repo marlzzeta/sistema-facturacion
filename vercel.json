@@ -13,6 +13,12 @@
       "destination": "/api/index"
     }
   ],
+  "crons": [
+    {
+      "path": "/api/v1/cron/recurring-invoices",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

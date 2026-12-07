@@ -21,7 +21,13 @@ Aplicación web de facturación para Honduras. El frontend es React/TypeScript c
 - `database/migrations/`: esquema PostgreSQL versionado. No edites una migración ya aplicada; agrega otra con el siguiente número.
 - `server/*.test.ts`: pruebas de backend con una base PostgreSQL embebida.
 
-Datos persistidos: usuarios y membresías, empresa y logo, clientes, facturas y su anulación, y configuración administrativa (`company_workspace`). El estado React es de interfaz; no se usa localStorage como base de datos. Hay que comprobar cada flujo nuevo de punta a punta contra la API antes de declararlo persistente.
+Datos persistidos: usuarios y membresías, empresa y logo, clientes, facturas y su anulación, y configuración administrativa (`company_workspace`).
+
+### Facturas recurrentes
+
+- Plantillas mensuales por cliente (`recurring_templates`) y borradores generados (`recurring_drafts`, uno por plantilla y mes). Código en `server/recurring/`, `src/modules/documentos/Recurrentes.tsx` y `src/utils/recurring.ts`.
+- Vercel Cron llama cada día a las 00:00 de Honduras (06:00 UTC) a `GET /api/v1/cron/recurring-invoices`, que solo crea borradores. Si existe la variable `CRON_SECRET`, se exige `Authorization: Bearer <CRON_SECRET>`; sin ella, se acepta el agente `vercel-cron/`. Además, al abrir Inicio o Recurrentes se generan los borradores que ya tocan, así que el proceso no depende solo del cron.
+- Un borrador no usa correlativo ni CAI. Al confirmarlo, la interfaz asigna el siguiente correlativo del punto de emisión (igual que la emisión manual) y el servidor crea la factura y marca el borrador en una sola transacción. El estado React es de interfaz; no se usa localStorage como base de datos. Hay que comprobar cada flujo nuevo de punta a punta contra la API antes de declararlo persistente.
 
 ## Desarrollo y verificación
 

@@ -18,7 +18,7 @@ async function initialize(): Promise<Handler> {
       adminPassword: config.INIT_ADMIN_PASSWORD,
     });
   }
-  const app = await createApp({ db, appOrigin: config.APP_ORIGIN, nodeEnv: config.NODE_ENV, secureCookies: true });
+  const app = await createApp({ db, appOrigin: config.APP_ORIGIN, nodeEnv: config.NODE_ENV, secureCookies: true, cronSecret: config.CRON_SECRET });
   await app.ready();
   return async (req, res) => { app.server.emit('request', req, res); };
 }

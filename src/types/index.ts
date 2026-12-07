@@ -183,3 +183,46 @@ export interface Factura {
   formaPagoId: string;
   referenciaPago: string;
 }
+
+// ── Facturas recurrentes ─────────────────────────────────────────────────────
+export interface LineaRecurrente {
+  itemId: string;
+  cantidad: number;
+  precio: number;
+  descuento: number;
+  detalle: string;
+}
+
+export interface DatosPlantillaRecurrente {
+  clienteId: string;
+  establecimientoId: string;
+  puntoEmisionId: string;
+  monedaId: string;
+  formaPagoId: string;
+  referenciaPago: string;
+  diaMes: number;
+  primerPeriodo: string; // AAAA-MM
+  nota: string;
+  lineas: LineaRecurrente[];
+}
+
+export type EstadoPlantilla = 'activa' | 'pausada' | 'terminada';
+
+export interface PlantillaRecurrente extends DatosPlantillaRecurrente {
+  id: string;
+  estado: EstadoPlantilla;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BorradorRecurrente {
+  id: string;
+  plantillaId: string;
+  periodo: string; // AAAA-MM
+  fechaProgramada: string; // AAAA-MM-DD
+  estado: 'pendiente' | 'confirmada' | 'descartada';
+  plantilla: DatosPlantillaRecurrente;
+  facturaId: string | null;
+  createdAt: string;
+}

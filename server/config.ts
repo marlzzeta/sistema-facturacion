@@ -11,6 +11,7 @@ const schema = z.object({
   INIT_COMPANY_NAME: z.string().min(1).max(200).optional(),
   INIT_ADMIN_USERNAME: z.string().min(1).max(100).optional(),
   INIT_ADMIN_PASSWORD: z.string().min(8).optional(),
+  CRON_SECRET: z.string().min(1).optional(),
 });
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
